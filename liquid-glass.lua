@@ -1,5 +1,3 @@
---!strict
--- LiquidGlass: ModuleScript, đặt trong ReplicatedStorage, gọi từ LocalScript.
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local Tween = game:GetService("TweenService")
@@ -62,7 +60,6 @@ for _, code in utf8.codes(UPPER) do
 	lowerMap[utf8.char(code)] = lowerCodes[n]
 end
 
--- chữ thường, tính cả chữ hoa tiếng Việt
 local function fold(text: string): string
 	return (string.gsub(string.lower(text), utf8.charpattern, lowerMap))
 end
@@ -129,11 +126,11 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 	local scale = new("UIScale", {Scale = fit * 0.8}, main)
 	local shown = true
 
-	-- ánh viền kính xoay liên tục
+	
 	local rim = (main:FindFirstChildOfClass("UIStroke") :: UIStroke):FindFirstChildOfClass("UIGradient") :: UIGradient
 	Tween:Create(rim, TweenInfo.new(6, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), {Rotation = 415}):Play()
 
-	-- vệt sáng trôi theo con trỏ
+	
 	local sheen = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(150, 600),
 		Position = UDim2.fromScale(0.3, 0.5), Rotation = 28, BackgroundColor3 = WHITE, BorderSizePixel = 0}, main)
 	new("UIGradient", {Transparency = NumberSequence.new({
@@ -152,7 +149,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 
 	bind(function() search.PlaceholderText = T("Tìm kiếm") end)
 
-	-- icon kính lúp vẽ bằng khung, không cần asset
+	
 	local find = new("TextButton", {Text = "", AutoButtonColor = false, Position = UDim2.new(1, -80, 0, 8),
 		Size = UDim2.fromOffset(30, 30)}, bar)
 	glass(find, 15, 0.82)
@@ -200,7 +197,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 	glass(float, 18, 0.25)
 	float.BackgroundColor3 = SMOKE
 
-	-- xoay điện thoại hoặc đổi cỡ cửa sổ thì menu co lại cho vừa
+	
 	table.insert(connections, camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
 		fit = fitScale()
 		if shown then scale.Scale = fit end
@@ -226,7 +223,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		float.Text = T(if visible then "Ẩn menu" else "Hiện menu")
 	end
 	float.Activated:Connect(function() setVisible(not shown) end)
-	-- màn loading (chạy theo thời gian)
+	
 	main.Visible = false
 	float.Visible = false
 	task.spawn(function()
@@ -283,7 +280,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		tween(sheen, {Position = UDim2.fromScale(math.clamp(rel, 0, 1), 0.5)}, 0.6)
 		if dragStart then
 			local d = i.Position - dragStart
-			-- giữ tâm menu trong màn hình để không kéo mất
+			
 			local halfX, halfY = camera.ViewportSize.X / 2, camera.ViewportSize.Y / 2
 			main.Position = UDim2.new(origin.X.Scale, math.clamp(origin.X.Offset + d.X, -halfX, halfX),
 				origin.Y.Scale, math.clamp(origin.Y.Offset + d.Y, -halfY, halfY))
@@ -334,7 +331,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 	end
 	search:GetPropertyChangedSignal("Text"):Connect(filter)
 
-	-- nút quả địa cầu và danh sách ngôn ngữ
+	
 	local globe = new("TextButton", {Text = "", AutoButtonColor = false, Position = UDim2.new(1, -118, 0, 8),
 		Size = UDim2.fromOffset(30, 30)}, bar)
 	glass(globe, 15, 0.82)
@@ -375,7 +372,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		filter()
 	end
 
-	-- thêm bản dịch cho chữ của riêng bạn, khóa là chữ tiếng Việt
+	
 	function window:AddTranslations(code: string, entries: {[string]: string})
 		if not words[code] then return end
 		for key, value in entries do words[code][key] = value end
@@ -475,7 +472,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 			r.InputBegan:Connect(function(i)
 				if not isPress(i) then return end
 				tween(pop, {Scale = 0.97}, 0.1)
-				-- gợn sóng tại chỗ bấm
+
 				local ripple = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = WHITE,
 					BackgroundTransparency = 0.7, BorderSizePixel = 0, Size = UDim2.new(),
 					Position = UDim2.fromOffset((i.Position.X - r.AbsolutePosition.X) / scale.Scale,
@@ -611,17 +608,3 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 end
 
 return Library
-
---[[ Ví dụ (LocalScript trong StarterPlayerScripts):
-local Library = require(game.ReplicatedStorage:WaitForChild("LiquidGlass"))
-local window = Library.new("Nyniex Glass")
-local main = window:Tab("Chính")
-main:Button("Chào", function() window:Notify("Chào anh") end)
-main:Toggle("Chạy nhanh", false, function(on)
-	local h = game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
-	if h then h.WalkSpeed = on and 32 or 16 end
-end)
-main:Slider("Góc nhìn", 40, 120, 70, function(v) workspace.CurrentCamera.FieldOfView = v end)
-main:Dropdown("Giờ", {"Sáng", "Tối"}, function(c) game.Lighting.ClockTime = c == "Sáng" and 9 or 21 end)
-window:Tab("Cài đặt"):Button("Đóng menu", function() window:Destroy() end)
-]]
