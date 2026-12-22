@@ -1,58 +1,54 @@
 # 💎 LiquidGlass UI Library
 
-\<p align="center">
-&#x20; \<strong>A Modern, Lightweight & Animated UI Library for Roblox\</strong>
-\</p>
+**A modern glassmorphism UI framework for Roblox, built with Luau.**
 
-\<p align="center">
-&#x20; Built with Luau · Glassmorphism Design · Smooth Animations · Multi-language Support
-\</p>
+LiquidGlass is a lightweight and customizable Roblox UI library focused on elegant visuals, smooth animations, and a clean developer experience. It combines a translucent glass interface with practical controls and built-in multilingual support.
+
+<p align="center">
+
+**Glassmorphism · Smooth Animations · Responsive Layout · Multilingual Support**
+
+</p>
 
 ---
 
-## ✨ Overview
+## ✨ Features
 
-**LiquidGlass UI Library** is a modern Roblox UI framework designed to provide developers with a clean, elegant, and interactive interface.
+| Feature | Description |
+|---|---|
+| Glassmorphism Design | Translucent surfaces with refined glass-style borders. |
+| Animated Interface | Smooth transitions, hover effects, and interactive feedback. |
+| Responsive Scaling | Automatically adjusts to the player's viewport. |
+| Loading Screen | Built-in animated loading progress indicator. |
+| Search System | Search for controls inside the interface. |
+| Language Selector | Switch between supported interface languages. |
+| Notification System | Display animated in-game notifications. |
+| Draggable Window | Move the interface using its title bar. |
+| Visibility Controls | Hide or show the interface with a keyboard shortcut or floating button. |
+| Dynamic Components | Create tabs and interactive UI controls through a simple API. |
 
-Inspired by the Glassmorphism design concept, LiquidGlass combines translucent surfaces, subtle gradients, animated borders, smooth transitions, and a minimal dark aesthetic to create a premium user experience.
+## 🎨 Design
 
-The library provides an easy-to-use API for building customizable interfaces without manually creating every UI element.
+LiquidGlass uses a dark translucent interface with champagne-gold accents, animated gradient borders, subtle highlights, and background blur.
 
-Whether you're developing a utility interface, an interactive control panel, or a personal Roblox project, LiquidGlass offers a flexible foundation for your UI.
-
-## 🚀 Features
-
-| Feature                | Description                                                     |
-| ---------------------- | --------------------------------------------------------------- |
-| 💎 Glassmorphism UI    | Translucent surfaces, gradients and elegant borders.            |
-| 🎨 Premium Design      | Modern dark interface with champagne-gold accents.              |
-| ⚡ Smooth Animations    | Tween-based transitions, hover effects and ripple interactions. |
-| 📱 Responsive Scaling  | Automatically adjusts UI scale based on viewport dimensions.    |
-| 🖱️ Draggable Window   | Freely move the interface across the screen.                    |
-| 🔍 Search System       | Quickly filter available controls.                              |
-| 🌍 Multi-language      | 15 built-in languages with custom translation support.          |
-| 🔔 Notification System | Animated toast notifications with progress indicators.          |
-| 📑 Tab Navigation      | Organize controls into separate categories.                     |
-| 🔘 Toggle              | Interactive boolean controls.                                   |
-| 🎚️ Slider             | Adjustable integer values within a specified range.             |
-| 📂 Dropdown            | Select an option from a predefined list.                        |
-| ⌨️ Keyboard Shortcut   | Toggle the interface using a configurable key.                  |
-| 🧹 Cleanup Support     | Destroy the window and release associated resources.            |
+The layout is designed to keep the interface visually clean while maintaining convenient access to controls.
 
 ## 📦 Installation
 
-1. Create a `ModuleScript` inside Roblox Studio.
-2. Paste the LiquidGlass source code into the ModuleScript.
-3. Place the ModuleScript somewhere accessible to your LocalScript.
-4. Require the library and initialize your window.
+1. Create a **ModuleScript** inside `ReplicatedStorage`.
+2. Rename the ModuleScript to `LiquidGlass`.
+3. Paste the LiquidGlass source code into the ModuleScript.
+4. Create a **LocalScript** inside `StarterPlayerScripts`.
+5. Require the library from your LocalScript.
 
-## ⚙️ Quick Start
+## 🚀 Quick Start
 
 ```lua
-local Library = require(game.ReplicatedStorage.LiquidGlass)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local LiquidGlass = require(ReplicatedStorage:WaitForChild("LiquidGlass"))
 
-local Window = Library.new(
-    "My Premium Interface",
+local Window = LiquidGlass.new(
+    "My First UI",
     Enum.KeyCode.RightShift,
     2
 )
@@ -63,218 +59,215 @@ MainTab:Button("Click Me", function()
     Window:Notify("Button clicked!", 3)
 end)
 
-MainTab:Toggle("Enable Feature", false, function(state)
-    print("Toggle:", state)
+MainTab:Toggle("Enable Feature", false, function(value)
+    print("Toggle state:", value)
 end)
 
-MainTab:Slider("WalkSpeed", 16, 100, 16, function(value)
-    print("WalkSpeed:", value)
+MainTab:Slider("WalkSpeed", 0, 100, 16, function(value)
+    print("Selected value:", value)
 end)
 
-MainTab:Dropdown("Select Mode", {
-    "Normal",
-    "Fast",
-    "Extreme"
-}, function(option)
-    print("Selected:", option)
+MainTab:Dropdown("Select Option", {
+    "Option 1",
+    "Option 2",
+    "Option 3"
+}, function(value)
+    print("Selected:", value)
 end)
 ```
 
 ## 📚 API Documentation
 
-### 1. Create Window
+### 1. Create a Window
 
 ```lua
-local Window = Library.new(title, toggleKey, loadSeconds)
+local Window = LiquidGlass.new(title, toggleKey, loadSeconds)
 ```
 
-| Parameter     | Type          | Description                                  |
-| ------------- | ------------- | -------------------------------------------- |
-| `title`       | string        | Window title.                                |
-| `toggleKey`   | Enum.KeyCode? | Keyboard shortcut. Defaults to `RightShift`. |
-| `loadSeconds` | number?       | Loading animation duration. Defaults to `2`. |
+| Parameter | Type | Description |
+|---|---|---|
+| `title` | `string` | Window and loading screen title. |
+| `toggleKey` | `Enum.KeyCode?` | Keyboard shortcut for showing or hiding the UI. Defaults to `RightShift`. |
+| `loadSeconds` | `number?` | Loading screen duration in seconds. Defaults to `2`. |
 
-Returns a window object containing the library methods.
-
-### 2. Create Tab
+### 2. Create a Tab
 
 ```lua
-local Tab = Window:Tab("Main")
+local Tab = Window:Tab("Tab Name")
 ```
 
-Creates a new navigation tab and returns an object for adding controls.
+Creates a new tab and returns an object containing the available UI controls.
 
 ### 3. Button
 
 ```lua
-Tab:Button("Execute", function()
-    print("Executed!")
+Tab:Button("Button Name", function()
+    print("Button clicked")
 end)
 ```
 
-Creates an interactive button that executes its callback when activated.
+Creates a clickable button that executes the callback when activated.
 
 ### 4. Toggle
 
 ```lua
-Tab:Toggle("Enable Feature", false, function(state)
-    print(state)
-end)
-```
-
-| Parameter  | Type     | Description                         |
-| ---------- | -------- | ----------------------------------- |
-| `text`     | string   | Toggle label.                       |
-| `default`  | boolean  | Initial state.                      |
-| `callback` | function | Receives the updated boolean state. |
-
-### 5. Slider
-
-```lua
-Tab:Slider("Field of View", 50, 120, 70, function(value)
+Tab:Toggle("Toggle Name", false, function(value)
     print(value)
 end)
 ```
 
-| Parameter  | Type     | Description                         |
-| ---------- | -------- | ----------------------------------- |
-| `text`     | string   | Slider label.                       |
-| `min`      | number   | Minimum value.                      |
-| `max`      | number   | Maximum value.                      |
-| `default`  | number   | Initial value.                      |
-| `callback` | function | Receives the updated integer value. |
+| Parameter | Type | Description |
+|---|---|---|
+| `text` | `string` | Toggle label. |
+| `default` | `boolean` | Initial toggle state. |
+| `callback` | `(boolean) -> ()` | Receives the updated state. |
 
-**Note:** Slider values are rounded to integers.
+### 5. Slider
+
+```lua
+Tab:Slider("Slider Name", 0, 100, 50, function(value)
+    print(value)
+end)
+```
+
+| Parameter | Type | Description |
+|---|---|---|
+| `text` | `string` | Slider label. |
+| `min` | `number` | Minimum value. |
+| `max` | `number` | Maximum value. |
+| `default` | `number` | Initial value. |
+| `callback` | `(number) -> ()` | Receives the selected value. |
+
+**Note:** Slider values are rounded to integers. The maximum value must be greater than the minimum value.
 
 ### 6. Dropdown
 
 ```lua
-Tab:Dropdown("Select Language", {
-    "English",
-    "Vietnamese",
-    "Japanese"
-}, function(option)
-    print(option)
+Tab:Dropdown("Dropdown Name", {
+    "Option A",
+    "Option B",
+    "Option C"
+}, function(value)
+    print(value)
 end)
 ```
 
-Creates an expandable selection menu.
-
-The callback returns the selected option as a string.
+Creates a dropdown menu and returns the selected option through its callback.
 
 ### 7. Notifications
 
 ```lua
-Window:Notify("Configuration saved!", 3)
+Window:Notify("Welcome to LiquidGlass!", 3)
 ```
 
-Displays an animated notification with a countdown progress indicator.
+| Parameter | Type | Description |
+|---|---|---|
+| `text` | `string` | Notification message. |
+| `seconds` | `number?` | Display duration in seconds. Defaults to `3`. |
 
-### 8. Language System
+### 8. Language Settings
 
-LiquidGlass includes 15 built-in languages:
-
-- Vietnamese
-- English
-- Chinese
-- Japanese
-- Korean
-- Thai
-- Indonesian
-- Spanish
-- French
-- German
-- Portuguese
-- Russian
-- Arabic
-- Hindi
-- Italian
-- Turkish
-
-**Change language:**
+Change the interface language:
 
 ```lua
 Window:SetLanguage("en")
 ```
 
-**Add custom translations:**
+Add custom translations to an existing language:
 
 ```lua
 Window:AddTranslations("en", {
-    ["Tìm kiếm"] = "Search",
+    ["Chào"] = "Welcome",
     ["Cài đặt"] = "Settings"
 })
 ```
 
-Supported language codes can be found in the library's `LANGUAGES` definition.
+`AddTranslations` updates entries for an existing language code.
 
-### 9. Window Visibility
-
-The interface can be hidden or displayed using:
-
-- The floating menu button.
-- The configured keyboard shortcut.
-- `RightShift` by default.
-
-### 10. Destroy Window
+### 9. Destroy the Window
 
 ```lua
 Window:Destroy()
 ```
 
-Destroys the interface, removes its blur effect, and disconnects the library's tracked connections.
+Destroys the UI and its associated blur effect.
 
-## 🎨 Design & User Experience
+## 🌍 Supported Languages
 
-LiquidGlass focuses on a consistent visual experience:
+LiquidGlass includes 16 language options:
 
-- Dark translucent backgrounds.
-- Champagne-gold accent colors.
-- Rounded glass-style components.
-- Animated gradient borders.
-- Smooth hover and click feedback.
-- Ripple interaction effects.
-- Animated tab transitions.
-- Dynamic loading progress.
-- Background blur effects.
+| Code | Language |
+|---|---|
+| `vi` | Vietnamese |
+| `en` | English |
+| `zh` | Chinese |
+| `ja` | Japanese |
+| `ko` | Korean |
+| `th` | Thai |
+| `id` | Indonesian |
+| `es` | Spanish |
+| `fr` | French |
+| `de` | German |
+| `pt` | Portuguese |
+| `ru` | Russian |
+| `ar` | Arabic |
+| `hi` | Hindi |
+| `it` | Italian |
+| `tr` | Turkish |
 
-## 🛠️ Technical Information
+## ⌨️ Default Controls
 
-| Property       | Details                   |
-| -------------- | ------------------------- |
-| Framework      | Roblox                    |
-| Language       | Luau                      |
-| UI System      | Roblox Instance-based GUI |
-| Animation      | TweenService              |
-| Input Handling | UserInputService          |
-| Visual Effects | Lighting / BlurEffect     |
-| Typography     | Gotham                    |
-| Architecture   | ModuleScript              |
-| Execution      | Client-side               |
+| Control | Action |
+|---|---|
+| `RightShift` | Toggle interface visibility |
+| Floating button | Hide or show the interface |
+| Window title bar | Drag the interface |
+| Search button | Open or close the search field |
+| Globe button | Open the language selector |
+| Close button | Destroy the interface |
+
+You can customize the keyboard shortcut when creating the window:
+
+```lua
+local Window = LiquidGlass.new(
+    "Custom UI",
+    Enum.KeyCode.Insert,
+    2
+)
+```
+
+## ⚙️ Technical Information
+
+- **Platform:** Roblox
+- **Language:** Luau
+- **Architecture:** ModuleScript
+- **Execution Context:** Client-side
+- **UI Container:** `PlayerGui`
+- **Visual Effects:** `Lighting` / `BlurEffect`
+- **Animation:** `TweenService`
+- **Input Handling:** `UserInputService`
 
 ## 📋 Requirements
 
-- Roblox environment.
-- Luau support.
-- A LocalScript to initialize the interface.
-- A ModuleScript containing the library.
+- Roblox client environment.
+- A `LocalScript` for initializing the library.
+- The LiquidGlass ModuleScript must be accessible through `require()`.
 
-The library uses Roblox services including `Players`, `UserInputService`, `TweenService`, and `Lighting`.
+## 📝 Notes
 
-## ⚠️ Notes & Limitations
-
-- Designed for client-side interface creation.
-- The interface is parented to the local player's `PlayerGui`.
-- The library uses a shared `LiquidGlassBlur` effect in `Lighting`.
-- Slider values are integer-based.
-- Dropdown options are provided when the dropdown is created.
-- The library currently provides Button, Toggle, Slider and Dropdown controls.
-- Custom themes and additional control types are not currently exposed through the public API.
+- This library is designed for client-side UI creation.
+- UI elements are created locally for the current player.
+- The library uses a fixed ScreenGui and BlurEffect name: `LiquidGlass` and `LiquidGlassBlur`.
+- Only the controls documented above are currently included in the public API.
 
 ## 📄 License
 
-Add your preferred open-source license before publishing this project.
+You may customize and integrate LiquidGlass into your own Roblox projects. Please define your preferred redistribution and attribution terms before publishing the library.
 
 ---
 
-\<p align="center">   \<strong>LiquidGlass UI Library\</strong>   \<br>   Designed for developers who value clean interfaces and smooth interactions.   \<br>\<br>   Made with 💎 and Luau. \</p>
+## 💎 LiquidGlass
+
+**Designed for developers who value clean interfaces, refined visuals, and smooth interactions.**
+
+*Built with Luau. Crafted for Roblox.*
