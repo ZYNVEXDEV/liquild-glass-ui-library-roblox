@@ -1,5 +1,5 @@
 --!strict
--- LiquidGlass v5.3 — Full fixed code
+-- LiquidGlass v5.4 — Full code + SetBackground + SetAccent
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local Tween = game:GetService("TweenService")
@@ -12,16 +12,15 @@ local VirtualUser = game:GetService("VirtualUser")
 local Library = {}
 local WHITE = Color3.new(1, 1, 1)
 local SMOKE = Color3.fromRGB(16, 18, 26)
-local ACCENT = Color3.fromRGB(222, 192, 138)
+local ACCENT_STATE = {color = Color3.fromRGB(222, 192, 138)}
+local ACCENT = ACCENT_STATE.color
 local DANGER = Color3.fromRGB(255, 90, 110)
 local SUCCESS = Color3.fromRGB(80, 220, 120)
 
--- ========== DEBUG ==========
 local function warn_(...)
 	warn("[LiquidGlass]", ...)
 end
 
--- ========== SAFE HELPERS ==========
 local function new(class: string, props: {[string]: any}, parent: Instance?): any
 	local ok, o = pcall(function()
 		local inst: any = Instance.new(class)
@@ -67,7 +66,7 @@ local function glass(o: GuiObject?, radius: number, alpha: number, glow: boolean
 	})}, stroke)
 	if glow then
 		local inner = new("UIStroke", {
-			Color = ACCENT, Thickness = 0.5,
+			Color = ACCENT_STATE.color, Thickness = 0.5,
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 			Transparency = 0.85,
 		}, o)
@@ -97,7 +96,6 @@ local function isMove(i: InputObject): boolean
 	return i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch
 end
 
--- ========== UNICODE FOLD ==========
 local UPPER = "ÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬĐÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯÇÑÖÜÄŞĞ"
 local LOWER = "àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵабвгдеёжзийклмнопрстуфхцчшщъыьэюяçñöüäşğ"
 local lowerMap: {[string]: string} = {}
@@ -112,7 +110,6 @@ local function fold(text: string): string
 	return (string.gsub(string.lower(text), utf8.charpattern, lowerMap))
 end
 
--- ========== I18N ==========
 local KEYS = string.split("Tìm kiếm|Ẩn menu|Hiện menu|Chính|Cài đặt|Chào|Chạy nhanh|Góc nhìn|Giờ|Sáng|Tối|Đóng menu|Chào anh|Xóa|Không có kết quả|Đồng ý|Hủy|Xác nhận", "|")
 local LANGUAGES = [[
 vi|Tiếng Việt|Tìm kiếm|Ẩn menu|Hiện menu|Chính|Cài đặt|Chào|Chạy nhanh|Góc nhìn|Giờ|Sáng|Tối|Đóng menu|Chào anh|Xóa|Không có kết quả|Đồng ý|Hủy|Xác nhận
@@ -132,7 +129,6 @@ hi|हिन्दी|खोजें|मेनू छिपाएँ|मेन�
 it|Italiano|Cerca|Nascondi menu|Mostra menu|Principale|Impostazioni|Saluta|Corsa veloce|Campo visivo|Ora|Giorno|Notte|Chiudi menu|Ciao|Cancella|Nessun risultato|Sì|Annulla|Conferma
 tr|Türkçe|Ara|Menüyü gizle|Menüyü göster|Ana|Ayarlar|Selamla|Hızlı koş|Görüş açısı|Saat|Gündüz|Gece|Menüyü kapat|Merhaba|Temizle|Sonuç yok|Evet|İptal|Onayla]]
 
--- ========== LIBRARY ==========
 function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: number?)
 	local okInit, errInit = pcall(function()
 		assert(Players.LocalPlayer, "No LocalPlayer")
@@ -183,7 +179,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 	end
 	local blur = new("BlurEffect", {Name = "LiquidGlassBlur", Size = 10}, Lighting)
 
-	-- ========== MAIN FRAME ==========
 	local main = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -193,6 +188,17 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 	glass(main, 24, 0.28, true)
 	main.BackgroundColor3 = SMOKE
 
+	-- ========== BACKGROUND ==========
+	local wallpaper = new("ImageLabel", {
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = 0,
+		ScaleType = Enum.ScaleType.Crop,
+		ImageTransparency = 1,
+		Visible = false,
+	}, main)
+	new("UICorner", {CornerRadius = UDim.new(0, 24)}, wallpaper)
+
 	local camera = workspace.CurrentCamera
 	local function fitScale(): number
 		return math.min(1, camera.ViewportSize.X / 600, camera.ViewportSize.Y / 420)
@@ -201,7 +207,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 	local scale = new("UIScale", {Scale = fit * 0.85}, main)
 	local shown = true
 
-	-- Rim rotation (nil-safe)
 	local mainStroke = main:FindFirstChildOfClass("UIStroke")
 	if mainStroke then
 		local rim = mainStroke:FindFirstChildOfClass("UIGradient")
@@ -222,7 +227,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		NumberSequenceKeypoint.new(1, 1),
 	})}, sheen)
 
-	-- ========== TITLE BAR ==========
 	local bar = new("Frame", {
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, 48),
@@ -240,7 +244,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 14, 0, 24),
 		Size = UDim2.fromOffset(6, 6),
-		BackgroundColor3 = ACCENT,
+		BackgroundColor3 = ACCENT_STATE.color,
 		BorderSizePixel = 0,
 	}, bar)
 	new("UICorner", {CornerRadius = UDim.new(1, 0)}, dot)
@@ -248,7 +252,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		BackgroundTransparency = 0.5,
 	}):Play()
 
-	-- ========== SEARCH ==========
 	local search = new("TextBox", {
 		Text = "", PlaceholderText = "Tìm kiếm",
 		PlaceholderColor3 = Color3.fromRGB(220, 225, 235),
@@ -301,7 +304,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		end
 	end)
 
-	-- ========== CLOSE ==========
 	local close = new("TextButton", {
 		Text = "", AutoButtonColor = false,
 		Position = UDim2.new(1, -42, 0, 9),
@@ -331,9 +333,8 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		end)
 	end
 	hover(close, DANGER)
-	hover(find, ACCENT)
+	hover(find, ACCENT_STATE.color)
 
-	-- ========== FLOAT BUTTON (vuông bo góc + icon eye/eye-off) ==========
 	local FLOAT_SIZE = 48
 	local float = new("TextButton", {
 		Text = "", AutoButtonColor = false,
@@ -350,7 +351,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		BackgroundTransparency = 1,
 	}, float)
 
-	-- Eye outline
 	local eye = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -363,7 +363,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 	}, eye)
 
-	-- Pupil
 	local pupil = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -373,7 +372,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 	}, iconHolder)
 	new("UICorner", {CornerRadius = UDim.new(1, 0)}, pupil)
 
-	-- Slash (ẩn khi eye mở)
 	local slash = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -401,7 +399,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 	float.MouseEnter:Connect(function()
 		tween(float, {BackgroundTransparency = 0.2}, 0.2)
 		local stroke = float:FindFirstChildWhichIsA("UIStroke")
-		if stroke then tween(stroke, {Color = ACCENT}, 0.2) end
+		if stroke then tween(stroke, {Color = ACCENT_STATE.color}, 0.2) end
 		spring(float, {Size = UDim2.fromOffset(FLOAT_SIZE + 4, FLOAT_SIZE + 4)}, 0.3)
 	end)
 	float.MouseLeave:Connect(function()
@@ -447,7 +445,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 	end
 	float.Activated:Connect(function() setVisible(not shown) end)
 
-	-- ========== LOADING ==========
 	main.Visible = false
 	float.Visible = false
 	task.spawn(function()
@@ -475,7 +472,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 			percent.TextXAlignment = Enum.TextXAlignment.Right
 			percent.Position = UDim2.fromOffset(16, 12)
 			percent.Size = UDim2.new(1, -32, 0, 34)
-			percent.TextColor3 = ACCENT
+			percent.TextColor3 = ACCENT_STATE.color
 		end
 
 		local track = new("Frame", {
@@ -488,7 +485,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 
 		local fill = new("Frame", {
 			Size = UDim2.fromScale(0, 1),
-			BackgroundColor3 = ACCENT, BorderSizePixel = 0,
+			BackgroundColor3 = ACCENT_STATE.color, BorderSizePixel = 0,
 		}, track)
 		new("UICorner", {CornerRadius = UDim.new(1, 0)}, fill)
 
@@ -499,7 +496,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 			BackgroundTransparency = 1,
 		}, card)
 		new("UIStroke", {
-			Color = ACCENT, Thickness = 2,
+			Color = ACCENT_STATE.color, Thickness = 2,
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		}, ring)
 		new("UICorner", {CornerRadius = UDim.new(1, 0)}, ring)
@@ -508,7 +505,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0),
 			Size = UDim2.fromOffset(6, 6),
-			BackgroundColor3 = ACCENT,
+			BackgroundColor3 = ACCENT_STATE.color,
 			BorderSizePixel = 0,
 		}, ring)
 		new("UICorner", {CornerRadius = UDim.new(1, 0)}, spinnerDot)
@@ -545,7 +542,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		BorderSizePixel = 0,
 	}, main)
 
-	-- ========== SIDEBAR ==========
 	local rail = new("Frame", {
 		Position = UDim2.fromOffset(8, 56),
 		Size = UDim2.new(0, 140, 1, -64),
@@ -583,7 +579,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 	new("UICorner", {CornerRadius = UDim.new(1, 0)}, avatar)
 
 	new("UIStroke", {
-		Color = ACCENT, Thickness = 1.5, Transparency = 0.4,
+		Color = ACCENT_STATE.color, Thickness = 1.5, Transparency = 0.4,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 	}, avatarHolder)
 
@@ -605,7 +601,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		Text = player.DisplayName,
 		TextColor3 = WHITE,
 		Font = Enum.Font.GothamBold,
-			TextSize = 12,
+		TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		AnchorPoint = Vector2.new(0, 0),
@@ -650,7 +646,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollBarThickness = 3,
-		ScrollBarImageColor3 = ACCENT,
+		ScrollBarImageColor3 = ACCENT_STATE.color,
 		ScrollBarImageTransparency = 0.35,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 	}, rail)
@@ -671,7 +667,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		Size = UDim2.new(1, -164, 1, -64),
 	}, main)
 
-	-- ========== DRAG ==========
 	local dragStart: Vector3? = nil
 	local origin = main.Position
 	table.insert(connections, bar.InputBegan:Connect(function(i)
@@ -697,7 +692,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		end
 	end))
 
-	-- ========== WINDOW ==========
 	local window = {}
 	local pages: {[ScrollingFrame]: TextButton} = {}
 	local cleanupTasks: {() -> ()} = {}
@@ -729,7 +723,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		task.delay(0.25, function() window:Destroy() end)
 	end)
 
-	-- ========== SEARCH FILTER ==========
 	local function filter()
 		local query = fold(search.Text)
 		for page in pages do
@@ -744,14 +737,13 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 	end
 	search:GetPropertyChangedSignal("Text"):Connect(filter)
 
-	-- ========== GLOBE ==========
 	local globe = new("TextButton", {
 		Text = "", AutoButtonColor = false,
 		Position = UDim2.new(1, -118, 0, 9),
 		Size = UDim2.fromOffset(30, 30),
 	}, bar)
 	glass(globe, 15, 0.82)
-	hover(globe, ACCENT)
+	hover(globe, ACCENT_STATE.color)
 	for _, width in {14, 6} do
 		local ring2 = new("Frame", {
 			BackgroundTransparency = 1,
@@ -812,6 +804,31 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		window:SetLanguage(language)
 	end
 
+	function window:SetBackground(image: string, fade: number?)
+		wallpaper.Image = image
+		wallpaper.Visible = true
+		tween(wallpaper, {ImageTransparency = math.clamp(fade or 0.55, 0, 1)}, 0.5)
+	end
+
+	function window:SetAccent(color: Color3)
+		local old = ACCENT_STATE.color
+		ACCENT_STATE.color = color
+		for _, o in gui:GetDescendants() do
+			if o:IsA("UIStroke") then
+				if o.Color == old then o.Color = color end
+			elseif o:IsA("GuiObject") then
+				if o.BackgroundColor3 == old then o.BackgroundColor3 = color end
+				if (o:IsA("TextLabel") or o:IsA("TextButton")) and o.TextColor3 == old then
+					o.TextColor3 = color
+				end
+			end
+		end
+		if heading then
+			local hs = heading:FindFirstChildOfClass("UIGradient")
+			if hs then hs.Color = ColorSequence.new(WHITE, color) end
+		end
+	end
+
 	for _, entry in names do
 		local item = new("TextButton", {
 			Text = entry[2], TextColor3 = WHITE,
@@ -822,7 +839,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		}, menu)
 		new("UIPadding", {PaddingLeft = UDim.new(0, 12)}, item)
 		item.MouseEnter:Connect(function()
-			tween(item, {BackgroundTransparency = 0.85, TextColor3 = ACCENT}, 0.15)
+			tween(item, {BackgroundTransparency = 0.85, TextColor3 = ACCENT_STATE.color}, 0.15)
 		end)
 		item.MouseLeave:Connect(function()
 			tween(item, {BackgroundTransparency = 1, TextColor3 = WHITE}, 0.15)
@@ -833,7 +850,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		end)
 	end
 
-	-- ========== TOAST ==========
 	local toasts = new("Frame", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(1, 1),
@@ -858,7 +874,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		glass(toast, 14, 0.2, true)
 		toast.BackgroundColor3 = SMOKE
 
-		local barColor = ACCENT
+		local barColor = ACCENT_STATE.color
 		if kind == "error" then barColor = DANGER
 		elseif kind == "success" then barColor = SUCCESS end
 
@@ -966,7 +982,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		end)
 	end
 
-	-- ========== TAB ==========
 	function window:Tab(name: string)
 		local page = new("ScrollingFrame", {
 			BackgroundTransparency = 1, BorderSizePixel = 0,
@@ -995,7 +1010,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 			Name = "Mark", AnchorPoint = Vector2.new(0, 0.5),
 			Position = UDim2.new(0, 3, 0.5, 0),
 			Size = UDim2.fromOffset(3, 0),
-			BackgroundColor3 = ACCENT, BorderSizePixel = 0,
+			BackgroundColor3 = ACCENT_STATE.color, BorderSizePixel = 0,
 		}, button)
 		new("UICorner", {CornerRadius = UDim.new(1, 0)}, mark)
 		bind(function() button.Text = T(name) end)
@@ -1025,7 +1040,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 				end
 				tween(b, {
 					BackgroundTransparency = if active then 0.9 else 1,
-					TextColor3 = if active then ACCENT else WHITE,
+					TextColor3 = if active then ACCENT_STATE.color else WHITE,
 				})
 				local bMark = b:FindFirstChild("Mark")
 				if bMark and bMark:IsA("Frame") then
@@ -1042,7 +1057,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 
 		local tab = {}
 
-		-- ========== ROW ==========
 		local function row(text: string, height: number?): TextButton?
 			local r = new("TextButton", {
 				Text = "", AutoButtonColor = false,
@@ -1095,7 +1109,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 			return r
 		end
 
-		-- ===== SECTION =====
 		function tab:Section(text: string)
 			local holder = new("Frame", {
 				BackgroundTransparency = 1,
@@ -1108,14 +1121,13 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 			local lbl = label(holder, text, 13)
 			if lbl then
 				lbl.Font = Enum.Font.GothamBold
-				lbl.TextColor3 = ACCENT
+				lbl.TextColor3 = ACCENT_STATE.color
 				lbl.Size = UDim2.new(1, -28, 1, 0)
 				lbl.Position = UDim2.fromOffset(4, 0)
 			end
 			bind(function() if lbl then lbl.Text = T(text) end end)
 		end
 
-		-- ===== DIVIDER =====
 		function tab:Divider()
 			new("Frame", {
 				Size = UDim2.new(1, 0, 0, 1),
@@ -1125,7 +1137,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 			}, page)
 		end
 
-		-- ===== PARAGRAPH =====
 		function tab:Paragraph(text: string)
 			local holder = new("Frame", {
 				BackgroundTransparency = 1,
@@ -1148,14 +1159,13 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 			end)
 		end
 
-		-- ===== BUTTON =====
 		function tab:Button(text: string, callback: () -> (), variant: string?)
 			local r = row(text)
 			if not r then return end
 			if variant then
 				local stroke = r:FindFirstChildOfClass("UIStroke")
 				if stroke then
-					local c = ACCENT
+					local c = ACCENT_STATE.color
 					if variant == "danger" then c = DANGER
 					elseif variant == "success" then c = SUCCESS end
 					tween(stroke, {Color = c}, 0)
@@ -1171,7 +1181,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 			end)
 		end
 
-		-- ===== TOGGLE =====
 		function tab:Toggle(text: string, default: boolean, callback: (boolean) -> ())
 			local state = default
 			local r = row(text)
@@ -1191,7 +1200,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 			local function render()
 				if state then
 					spring(knob, {Position = UDim2.fromOffset(21, 3)}, 0.45)
-					tween(track, {BackgroundColor3 = ACCENT, BackgroundTransparency = 0.2}, 0.3)
+					tween(track, {BackgroundColor3 = ACCENT_STATE.color, BackgroundTransparency = 0.2}, 0.3)
 					tween(knob, {BackgroundColor3 = SMOKE}, 0.3)
 				else
 					spring(knob, {Position = UDim2.fromOffset(3, 3)}, 0.45)
@@ -1212,7 +1221,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 				end)
 			end)
 
-			-- Chạy callback với default để đồng bộ state ban đầu
 			if default then
 				task.spawn(function()
 					local ok, err = pcall(callback, true)
@@ -1221,7 +1229,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 			end
 		end
 
-		-- ===== SLIDER =====
 		function tab:Slider(text: string, min: number, max: number, default: number, callback: (number) -> ())
 			assert(max > min, "max phải lớn hơn min")
 			local r = row(text, 58)
@@ -1236,7 +1243,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 				BackgroundTransparency = 0.75,
 				BorderSizePixel = 0, Active = true,
 			}, r)
-			local fill = new("Frame", {BackgroundColor3 = ACCENT, BorderSizePixel = 0}, track)
+			local fill = new("Frame", {BackgroundColor3 = ACCENT_STATE.color, BorderSizePixel = 0}, track)
 			local thumb = new("Frame", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(1, 0.5),
@@ -1244,7 +1251,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 				BackgroundColor3 = WHITE, BorderSizePixel = 0,
 			}, fill)
 			new("UICorner", {CornerRadius = UDim.new(1, 0)}, thumb)
-			new("UIStroke", {Color = ACCENT, Thickness = 2}, thumb)
+			new("UIStroke", {Color = ACCENT_STATE.color, Thickness = 2}, thumb)
 			new("UICorner", {CornerRadius = UDim.new(1, 0)}, track)
 			new("UICorner", {CornerRadius = UDim.new(1, 0)}, fill)
 
@@ -1286,7 +1293,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 			end))
 		end
 
-		-- ===== DROPDOWN =====
 		function tab:Dropdown(text: string, options: {string}, callback: (string) -> ())
 			local r = row(text)
 			if not r then return end
@@ -1301,7 +1307,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 			end
 			bind(renderTitle)
 			local arrow = new("TextLabel", {
-				BackgroundTransparency = 1, Text = ">", TextColor3 = ACCENT,
+				BackgroundTransparency = 1, Text = ">", TextColor3 = ACCENT_STATE.color,
 				Font = Enum.Font.GothamBold, TextSize = 14,
 				Position = UDim2.new(1, -34, 0, 11),
 				Size = UDim2.fromOffset(20, 20),
@@ -1328,7 +1334,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 					AnchorPoint = Vector2.new(1, 0.5),
 					Position = UDim2.new(1, -10, 0.5, 0),
 					Size = UDim2.fromOffset(0, 0),
-					BackgroundColor3 = ACCENT,
+					BackgroundColor3 = ACCENT_STATE.color,
 					BorderSizePixel = 0,
 				}, item)
 				new("UICorner", {CornerRadius = UDim.new(1, 0)}, check)
@@ -1346,7 +1352,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 			end
 		end
 
-		-- ===== INPUT =====
 		function tab:Input(text: string, default: string, callback: (string) -> ())
 			local r = row(text, 58)
 			if not r then return end
@@ -1379,7 +1384,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 			end)
 		end
 
-		-- ===== CHARACTER =====
 		function tab:Character()
 			local function getHumanoid(): Humanoid?
 				local char = player.Character
@@ -1489,7 +1493,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 			end, "danger")
 		end
 
-		-- ===== MOVEMENT =====
 		function tab:Movement()
 			local function getRoot(): BasePart?
 				local char = player.Character
@@ -1576,7 +1579,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 			end
 		end
 
-		-- ===== VISUALS =====
 		function tab:Visuals()
 			tab:Section("Hiển thị")
 
@@ -1659,7 +1661,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 										Name = p.Name,
 										Adornee = hrp,
 										FillTransparency = 1,
-										OutlineColor = ACCENT,
+										OutlineColor = ACCENT_STATE.color,
 										OutlineSize = 2,
 									}, espFolder)
 									if hl then
@@ -1683,7 +1685,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 			registerCleanup(removeESP)
 		end
 
-		-- ===== MISC =====
 		function tab:Misc()
 			tab:Section("Tiện ích")
 
