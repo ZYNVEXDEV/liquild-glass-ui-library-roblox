@@ -1,5 +1,5 @@
 --!strict
--- LiquidGlass v5.5 — Full code, nút ẩn/hiện kéo được
+-- LiquidGlass: ModuleScript, đặt trong ReplicatedStorage, gọi từ LocalScript.
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local Tween = game:GetService("TweenService")
@@ -62,6 +62,7 @@ for _, code in utf8.codes(UPPER) do
 	lowerMap[utf8.char(code)] = lowerCodes[n]
 end
 
+-- chữ thường, tính cả chữ hoa tiếng Việt
 local function fold(text: string): string
 	return (string.gsub(string.lower(text), utf8.charpattern, lowerMap))
 end
@@ -129,6 +130,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 	local scale = new("UIScale", {Scale = fit * 0.8}, main)
 	local shown = true
 
+	-- ánh viền kính xoay liên tục
 	local rim = (main:FindFirstChildOfClass("UIStroke") :: UIStroke):FindFirstChildOfClass("UIGradient") :: UIGradient
 	Tween:Create(rim, TweenInfo.new(6, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), {Rotation = 415}):Play()
 
@@ -137,6 +139,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 	heading.Size = UDim2.new(1, -326, 0, 46)
 	heading.TextTruncate = Enum.TextTruncate.AtEnd
 
+	-- chữ tiêu đề ánh kim
 	local headingShine = new("UIGradient", {Color = ColorSequence.new(WHITE, ACCENT)}, heading)
 
 	local search = new("TextBox", {Text = "", PlaceholderText = "Tìm kiếm", PlaceholderColor3 = Color3.fromRGB(220, 225, 235),
@@ -146,6 +149,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 
 	bind(function() search.PlaceholderText = T("Tìm kiếm") end)
 
+	-- icon kính lúp vẽ bằng khung, không cần asset
 	local find = new("TextButton", {Text = "", AutoButtonColor = false, Position = UDim2.new(1, -118, 0, 8),
 		Size = UDim2.fromOffset(30, 30)}, bar)
 	glass(find, 15, 0.82)
@@ -182,6 +186,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 	end
 
 	local function hover(button: TextButton, color: Color3)
+		-- nút tiêu đề phẳng, chỉ hiện nền khi rê vào
 		button.BackgroundTransparency = 1
 		local ring = button:FindFirstChildOfClass("UIStroke") :: UIStroke
 		ring.Enabled = false
@@ -192,7 +197,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 	hover(close, Color3.fromRGB(255, 90, 110))
 	hover(find, ACCENT)
 
-	-- ========== FLOAT BUTTON (kéo được) ==========
 	local float = new("TextButton", {Text = "", TextColor3 = WHITE, Font = Enum.Font.GothamMedium, TextSize = 13,
 		AutoButtonColor = false, Position = UDim2.fromOffset(16, 80), Size = UDim2.fromOffset(46, 46)}, gui)
 	glass(float, 14, 0.25)
@@ -201,44 +205,33 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 	halo.Color = ACCENT
 	Tween:Create(halo, TweenInfo.new(1.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Thickness = 2.5}):Play()
 
-	-- Bắt đầu kéo
-	local floatDragStart: Vector3? = nil
-	local floatOrigin: UDim2 = float.Position
+	-- kéo nút con mắt, luôn nằm trọn trong màn hình
+	local floatStart: Vector3? = nil
+	local floatOrigin = float.Position
 	local floatMoved = false
-
+	local function placeFloat(x: number, y: number)
+		float.Position = UDim2.fromOffset(
+			math.clamp(x, 0, math.max(0, gui.AbsoluteSize.X - float.Size.X.Offset)),
+			math.clamp(y, 0, math.max(0, gui.AbsoluteSize.Y - float.Size.Y.Offset)))
+	end
 	table.insert(connections, float.InputBegan:Connect(function(i)
-		if isPress(i) then
-			floatDragStart = i.Position
-			floatOrigin = float.Position
-			floatMoved = false
-		end
+		if isPress(i) then floatStart, floatOrigin, floatMoved = i.Position, float.Position, false end
 	end))
-
 	table.insert(connections, UIS.InputChanged:Connect(function(i)
-		if not floatDragStart then return end
-		if not isMove(i) then return end
-		local d = i.Position - floatDragStart
-		if math.abs(d.X) > 4 or math.abs(d.Y) > 4 then
+		if not floatStart or not isMove(i) then return end
+		local d = i.Position - floatStart
+		if floatMoved or math.abs(d.X) > 4 or math.abs(d.Y) > 4 then
 			floatMoved = true
-			local vp = camera.ViewportSize
-			local halfW = float.Size.X.Offset / 2
-			local halfH = float.Size.Y.Offset / 2
-			float.Position = UDim2.new(
-				floatOrigin.X.Scale,
-				math.clamp(floatOrigin.X.Offset + d.X, halfW, vp.X - halfW),
-				floatOrigin.Y.Scale,
-				math.clamp(floatOrigin.Y.Offset + d.Y, halfH, vp.Y - halfH)
-			)
+			placeFloat(floatOrigin.X.Offset + d.X, floatOrigin.Y.Offset + d.Y)
 		end
 	end))
-
 	table.insert(connections, UIS.InputEnded:Connect(function(i)
-		if isPress(i) and floatDragStart then
-			floatDragStart = nil
-		end
+		if isPress(i) then floatStart = nil end
+	end))
+	table.insert(connections, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		placeFloat(float.Position.X.Offset, float.Position.Y.Offset)
 	end))
 
-	-- Icon mắt
 	local eye = new("Frame", {BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(22, 13)}, float)
 	new("UICorner", {CornerRadius = UDim.new(1, 0)}, eye)
@@ -249,20 +242,10 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 	local slash = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(26, 2), Rotation = -45, BackgroundColor3 = WHITE, BorderSizePixel = 0, Visible = false}, float)
 
+	-- xoay điện thoại hoặc đổi cỡ cửa sổ thì menu co lại cho vừa
 	table.insert(connections, camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
 		fit = fitScale()
 		if shown then scale.Scale = fit end
-		-- Clamp lại vị trí float khi đổi cỡ màn hình
-		local vp = camera.ViewportSize
-		local pos = float.Position
-		local halfW = float.Size.X.Offset / 2
-		local halfH = float.Size.Y.Offset / 2
-		float.Position = UDim2.new(
-			pos.X.Scale,
-			math.clamp(pos.X.Offset, halfW, vp.X - halfW),
-			pos.Y.Scale,
-			math.clamp(pos.Y.Offset, halfH, vp.Y - halfH)
-		)
 	end))
 
 	local function setVisible(visible: boolean)
@@ -284,7 +267,6 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		end
 		slash.Visible = not visible
 	end
-
 	float.Activated:Connect(function()
 		if floatMoved then
 			floatMoved = false
@@ -292,8 +274,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		end
 		setVisible(not shown)
 	end)
-
-	-- Màn loading
+	-- màn loading (chạy theo thời gian)
 	main.Visible = false
 	float.Visible = false
 	task.spawn(function()
@@ -306,6 +287,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		local intro = new("UIScale", {Scale = 0.8}, card)
 		Tween:Create(intro, TweenInfo.new(0.45, Enum.EasingStyle.Back), {Scale = 1}):Play()
 
+		-- vòng sáng xoay quanh avatar
 		local ring = new("Frame", {BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.new(0.5, 0, 0, 22), Size = UDim2.fromOffset(62, 62)}, card)
 		new("UICorner", {CornerRadius = UDim.new(1, 0)}, ring)
@@ -365,6 +347,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 
 	local side = new("Frame", {BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 60), Size = UDim2.new(0, 114, 1, -128)}, main)
 
+	-- thẻ người chơi
 	local avatar = new("ImageLabel", {BackgroundColor3 = WHITE, BackgroundTransparency = 0.85, BorderSizePixel = 0,
 		Image = `rbxthumb://type=AvatarHeadShot&id={player.UserId}&w=48&h=48`,
 		Position = UDim2.new(0, 16, 1, -50), Size = UDim2.fromOffset(34, 34)}, main)
@@ -385,6 +368,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		if not isMove(i) then return end
 		if dragStart then
 			local d = i.Position - dragStart
+			-- giữ tâm menu trong màn hình để không kéo mất
 			local halfX, halfY = camera.ViewportSize.X / 2, camera.ViewportSize.Y / 2
 			main.Position = UDim2.new(origin.X.Scale, math.clamp(origin.X.Offset + d.X, -halfX, halfX),
 				origin.Y.Scale, math.clamp(origin.Y.Offset + d.Y, -halfY, halfY))
@@ -435,6 +419,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 	end
 	search:GetPropertyChangedSignal("Text"):Connect(filter)
 
+	-- nút quả địa cầu và danh sách ngôn ngữ
 	local globe = new("TextButton", {Text = "", AutoButtonColor = false, Position = UDim2.new(1, -156, 0, 8),
 		Size = UDim2.fromOffset(30, 30)}, bar)
 	glass(globe, 15, 0.82)
@@ -478,16 +463,22 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		setVisible(false)
 	end)
 
+	-- ảnh nền: nằm dưới mọi chữ và nút
 	local wallpaper = new("ImageLabel", {BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 0,
 		ScaleType = Enum.ScaleType.Crop, ImageTransparency = 1, Visible = false}, main)
 	new("UICorner", {CornerRadius = UDim.new(0, 22)}, wallpaper)
 
+	-- image: "rbxassetid://..." ; fade: 0 là rõ nhất, 1 là ẩn hẳn
 	function window:SetBackground(image: string | number, fade: number?)
+		-- đưa số vào thì dùng rbxthumb, nhận cả mã Decal lẫn mã Image
 		wallpaper.Image = if type(image) == "number" then `rbxthumb://type=Asset&id={string.format("%.0f", image)}&w=420&h=420` else image
 		wallpaper.Visible = true
 		tween(wallpaper, {ImageTransparency = math.clamp(fade or 0.55, 0, 1)}, 0.5)
 	end
 
+	window:SetBackground(83057438634295, 0.55)
+
+	-- đổi màu chủ đề cho toàn bộ menu đang mở
 	function window:SetAccent(color: Color3)
 		local old = ACCENT
 		ACCENT = color
@@ -509,6 +500,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		filter()
 	end
 
+	-- thêm bản dịch cho chữ của riêng bạn, khóa là chữ tiếng Việt
 	function window:AddTranslations(code: string, entries: {[string]: string})
 		if not words[code] then return end
 		for key, value in entries do words[code][key] = value end
@@ -643,6 +635,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 			r.InputBegan:Connect(function(i)
 				if not isPress(i) then return end
 				tween(pop, {Scale = 0.97}, 0.1)
+				-- gợn sóng tại chỗ bấm
 				local ripple = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = WHITE,
 					BackgroundTransparency = 0.7, BorderSizePixel = 0, Size = UDim2.new(),
 					Position = UDim2.fromOffset((i.Position.X - r.AbsolutePosition.X) / scale.Scale,
@@ -680,6 +673,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 				BorderSizePixel = 0}, page)
 		end
 
+		-- hàng chọn màu chủ đề
 		function tab:Theme()
 			local holder = new("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36)}, page)
 			new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10),
@@ -695,6 +689,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 				dot.MouseLeave:Connect(function() tween(size, {Scale = 1}) end)
 				dot.Activated:Connect(function()
 					window:SetAccent(color)
+					-- chấm màu giữ nguyên màu riêng của nó
 					local i = 0
 					for _, child in holder:GetChildren() do
 						if child:IsA("TextButton") then
@@ -840,3 +835,21 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 end
 
 return Library
+
+--[[ Ví dụ (LocalScript trong StarterPlayerScripts):
+local Library = require(game.ReplicatedStorage:WaitForChild("LiquidGlass"))
+local window = Library.new("Nyniex Glass")
+window:SetBackground(83057438634295, 0.55)
+local main = window:Tab("Chính")
+main:Button("Chào", function() window:Notify("Chào anh") end)
+main:Toggle("Chạy nhanh", false, function(on)
+	local h = game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+	if h then h.WalkSpeed = on and 32 or 16 end
+end)
+main:Slider("Góc nhìn", 40, 120, 70, function(v) workspace.CurrentCamera.FieldOfView = v end)
+main:Dropdown("Giờ", {"Sáng", "Tối"}, function(c) game.Lighting.ClockTime = c == "Sáng" and 9 or 21 end)
+main:Input("Lời nhắn", "Gõ rồi Enter", function(text) window:Notify(text) end)
+local settings = window:Tab("Cài đặt")
+settings:Theme()
+settings:Button("Đóng menu", function() window:Destroy() end)
+]]
