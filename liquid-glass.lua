@@ -21,6 +21,10 @@ local function tween(o: Instance, props: {[string]: any}, t: number?)
 	Tween:Create(o, TweenInfo.new(t or 0.25, Enum.EasingStyle.Quint), props):Play()
 end
 
+local function bounce(o: Instance, props: {[string]: any})
+	Tween:Create(o, TweenInfo.new(0.4, Enum.EasingStyle.Back), props):Play()
+end
+
 local function glass(o: GuiObject, radius: number, alpha: number)
 	o.BackgroundColor3 = WHITE
 	o.BackgroundTransparency = alpha
@@ -49,6 +53,32 @@ end
 
 local function isMove(i: InputObject): boolean
 	return i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch
+end
+
+-- nút phóng nhẹ khi rê vào, lún xuống khi bấm
+local function springy(button: GuiButton, grow: number)
+	local s = new("UIScale", {}, button)
+	button.MouseEnter:Connect(function() tween(s, {Scale = grow}) end)
+	button.MouseLeave:Connect(function() tween(s, {Scale = 1}) end)
+	button.InputBegan:Connect(function(i)
+		if isPress(i) then tween(s, {Scale = 0.88}, 0.1) end
+	end)
+	button.InputEnded:Connect(function(i)
+		if isPress(i) then bounce(s, {Scale = 1}) end
+	end)
+end
+
+-- các mục bung ra lần lượt
+local function cascade(container: Instance, startDelay: number)
+	local order = 0
+	for _, child in container:GetChildren() do
+		if child:IsA("GuiButton") and child.Visible then
+			local s = child:FindFirstChildOfClass("UIScale") or new("UIScale", {}, child)
+			s.Scale = 0.6
+			task.delay(startDelay + order * 0.06, function() bounce(s, {Scale = 1}) end)
+			order += 1
+		end
+	end
 end
 
 local UPPER = "ÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬĐÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯÇÑÖÜÄŞĞ"
@@ -119,8 +149,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 
 	local main = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(500, 330), ClipsDescendants = true}, gui)
-	glass(main, 22, 0.28)
-	main.BackgroundColor3 = WHITE
+	glass(main, 22, 0.08)
 	new("UIGradient", {Rotation = 60, Color = ColorSequence.new(Color3.fromRGB(34, 36, 52), Color3.fromRGB(12, 13, 19))}, main)
 	local camera = workspace.CurrentCamera
 	local function fitScale(): number
@@ -130,9 +159,31 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 	local scale = new("UIScale", {Scale = fit * 0.8}, main)
 	local shown = true
 
-	-- ánh viền kính xoay liên tục
-	local rim = (main:FindFirstChildOfClass("UIStroke") :: UIStroke):FindFirstChildOfClass("UIGradient") :: UIGradient
+	-- viền màu chủ đề, ánh sáng xoay liên tục
+	local outer = main:FindFirstChildOfClass("UIStroke") :: UIStroke
+	outer.Color, outer.Thickness = ACCENT, 1.6
+	local rim = outer:FindFirstChildOfClass("UIGradient") :: UIGradient
 	Tween:Create(rim, TweenInfo.new(6, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), {Rotation = 415}):Play()
+
+	-- đường sáng trên đỉnh co giãn nhẹ
+	local topLine = new("Frame", {AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 1),
+		Size = UDim2.new(0.35, 0, 0, 2), BackgroundColor3 = ACCENT, BorderSizePixel = 0}, main)
+	new("UIGradient", {Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.5, 0),
+		NumberSequenceKeypoint.new(1, 1),
+	})}, topLine)
+	Tween:Create(topLine, TweenInfo.new(2.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		{Size = UDim2.new(0.8, 0, 0, 2)}):Play()
+
+	-- vệt sáng lướt qua mỗi lần mở menu
+	local sweep = new("Frame", {BackgroundColor3 = WHITE, BorderSizePixel = 0, Size = UDim2.fromScale(0.3, 1),
+		ZIndex = 10, Visible = false}, main)
+	new("UIGradient", {Rotation = 15, Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.5, 0.9),
+		NumberSequenceKeypoint.new(1, 1),
+	})}, sweep)
 
 	local bar = new("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 46), Active = true}, main)
 	local heading = label(bar, title, 17)
@@ -193,6 +244,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		local themed = color == ACCENT
 		button.MouseEnter:Connect(function() tween(button, {BackgroundColor3 = if themed then ACCENT else color, BackgroundTransparency = 0.35}, 0.2) end)
 		button.MouseLeave:Connect(function() tween(button, {BackgroundColor3 = WHITE, BackgroundTransparency = 1}, 0.2) end)
+		springy(button, 1.14)
 	end
 	hover(close, Color3.fromRGB(255, 90, 110))
 	hover(find, ACCENT)
@@ -204,6 +256,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 	local halo = float:FindFirstChildOfClass("UIStroke") :: UIStroke
 	halo.Color = ACCENT
 	Tween:Create(halo, TweenInfo.new(1.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Thickness = 2.5}):Play()
+	springy(float, 1.1)
 
 	-- kéo nút con mắt, luôn nằm trọn trong màn hình
 	local floatStart: Vector3? = nil
@@ -282,10 +335,9 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		local card = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromOffset(300, 196)}, gui)
 		glass(card, 24, 0)
-		card.BackgroundColor3 = WHITE
 		new("UIGradient", {Rotation = 60, Color = ColorSequence.new(Color3.fromRGB(34, 36, 52), Color3.fromRGB(10, 11, 16))}, card)
 		local intro = new("UIScale", {Scale = 0.8}, card)
-		Tween:Create(intro, TweenInfo.new(0.45, Enum.EasingStyle.Back), {Scale = 1}):Play()
+		bounce(intro, {Scale = 1})
 
 		-- vòng sáng xoay quanh avatar
 		local ring = new("Frame", {BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0),
@@ -358,6 +410,23 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		Position = UDim2.new(0, 56, 1, -50), Size = UDim2.fromOffset(74, 34)}, main)
 	new("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}, side)
 	local body = new("Frame", {BackgroundTransparency = 1, Position = UDim2.fromOffset(142, 54), Size = UDim2.new(1, -150, 1, -62)}, main)
+
+	-- hiệu ứng mỗi lần menu hiện ra
+	table.insert(connections, main:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not main.Visible then return end
+		side.Position = UDim2.fromOffset(-20, 60)
+		body.Position = UDim2.fromOffset(142, 84)
+		tween(side, {Position = UDim2.fromOffset(14, 60)}, 0.5)
+		tween(body, {Position = UDim2.fromOffset(142, 54)}, 0.55)
+		cascade(side, 0.08)
+		for _, page in body:GetChildren() do
+			if page:IsA("ScrollingFrame") and page.Visible then cascade(page, 0.12) end
+		end
+		sweep.Position = UDim2.fromScale(-0.3, 0)
+		sweep.Visible = true
+		tween(sweep, {Position = UDim2.fromScale(1.05, 0)}, 0.9)
+		task.delay(0.9, function() sweep.Visible = false end)
+	end))
 
 	local dragStart: Vector3? = nil
 	local origin = main.Position
@@ -463,20 +532,8 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		setVisible(false)
 	end)
 
-	-- ảnh nền: nằm dưới mọi chữ và nút
-	local wallpaper = new("ImageLabel", {BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 0,
-		ScaleType = Enum.ScaleType.Crop, ImageTransparency = 1, Visible = false}, main)
-	new("UICorner", {CornerRadius = UDim.new(0, 22)}, wallpaper)
-
-	-- image: "rbxassetid://..." ; fade: 0 là rõ nhất, 1 là ẩn hẳn
-	function window:SetBackground(image: string | number, fade: number?)
-		-- đưa số vào thì dùng rbxthumb, nhận cả mã Decal lẫn mã Image
-		wallpaper.Image = if type(image) == "number" then `rbxthumb://type=Asset&id={string.format("%.0f", image)}&w=420&h=420` else image
-		wallpaper.Visible = true
-		tween(wallpaper, {ImageTransparency = math.clamp(fade or 0.55, 0, 1)}, 0.5)
-	end
-
-	window:SetBackground(83057438634295, 0.55)
+	-- giữ lại hàm này để script cũ gọi SetBackground không bị lỗi
+	function window:SetBackground(_image: any, _fade: number?) end
 
 	-- đổi màu chủ đề cho toàn bộ menu đang mở
 	function window:SetAccent(color: Color3)
@@ -529,7 +586,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 		local timer = new("Frame", {Position = UDim2.new(0, 14, 1, -5), Size = UDim2.new(1, -28, 0, 2),
 			BackgroundColor3 = ACCENT, BorderSizePixel = 0}, toast)
 		Tween:Create(timer, TweenInfo.new(seconds or 3, Enum.EasingStyle.Linear), {Size = UDim2.fromOffset(0, 2)}):Play()
-		tween(toast, {Position = UDim2.new()}, 0.4)
+		bounce(toast, {Position = UDim2.new()})
 		task.delay(seconds or 3, function()
 			tween(toast, {Position = UDim2.fromOffset(300, 0)}, 0.4)
 			task.wait(0.4)
@@ -539,13 +596,14 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 
 	function window:Confirm(title_: string, message: string, onYes: () -> (), onNo: (() -> ())?)
 		local overlay = new("TextButton", {Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.5, BorderSizePixel = 0, ZIndex = 20}, gui)
+			BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 20}, gui)
+		tween(overlay, {BackgroundTransparency = 0.5})
 		local box = new("Frame", {AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromOffset(300, 160)}, overlay)
 		glass(box, 18, 0.1)
 		box.BackgroundColor3 = SMOKE
 		local pop = new("UIScale", {Scale = 0.85}, box)
-		tween(pop, {Scale = 1}, 0.3)
+		bounce(pop, {Scale = 1})
 		local head = label(box, T(title_), 16)
 		head.Position, head.Size = UDim2.fromOffset(16, 12), UDim2.new(1, -32, 0, 28)
 		local text = label(box, T(message), 13)
@@ -556,6 +614,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 				AutoButtonColor = false, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, offset, 1, -14),
 				Size = UDim2.fromOffset(80, 34)}, box)
 			glass(b, 12, 0.8)
+			springy(b, 1.08)
 			b.Activated:Connect(function()
 				overlay:Destroy()
 				if callback then task.spawn(callback) end
@@ -585,17 +644,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 				if p == page and not p.Visible then
 					p.Position = UDim2.fromOffset(24, 0)
 					tween(p, {Position = UDim2.new()}, 0.35)
-				end
-				if p == page and not p.Visible then
-					local order = 0
-					for _, child in p:GetChildren() do
-						if child:IsA("GuiButton") then
-							local s = child:FindFirstChildOfClass("UIScale") :: UIScale
-							s.Scale = 0.9
-							task.delay(order * 0.05, function() tween(s, {Scale = 1}, 0.35) end)
-							order += 1
-						end
-					end
+					cascade(p, 0)
 				end
 				p.Visible = p == page
 				local active = p == page
@@ -630,7 +679,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 				tween(caption, {Position = UDim2.fromOffset(14, 0)}, 0.25)
 			end)
 			r.InputEnded:Connect(function(i)
-				if isPress(i) then tween(pop, {Scale = 1}, 0.3) end
+				if isPress(i) then bounce(pop, {Scale = 1}) end
 			end)
 			r.InputBegan:Connect(function(i)
 				if not isPress(i) then return end
@@ -680,23 +729,17 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 				HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center}, holder)
 			local colors = {Color3.fromRGB(222, 192, 138), Color3.fromRGB(255, 130, 180), Color3.fromRGB(110, 200, 255),
 				Color3.fromRGB(150, 230, 170), Color3.fromRGB(180, 150, 255)}
-			for _, color in colors do
+			local dots: {TextButton} = {}
+			for index, color in colors do
 				local dot = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = color,
 					BorderSizePixel = 0, Size = UDim2.fromOffset(26, 26)}, holder)
 				new("UICorner", {CornerRadius = UDim.new(1, 0)}, dot)
-				local size = new("UIScale", {}, dot)
-				dot.MouseEnter:Connect(function() tween(size, {Scale = 1.2}) end)
-				dot.MouseLeave:Connect(function() tween(size, {Scale = 1}) end)
+				dots[index] = dot
+				springy(dot, 1.2)
 				dot.Activated:Connect(function()
 					window:SetAccent(color)
 					-- chấm màu giữ nguyên màu riêng của nó
-					local i = 0
-					for _, child in holder:GetChildren() do
-						if child:IsA("TextButton") then
-							i += 1
-							child.BackgroundColor3 = colors[i]
-						end
-					end
+					for i, other in dots do other.BackgroundColor3 = colors[i] end
 				end)
 			end
 		end
@@ -718,7 +761,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 			local knob = new("Frame", {Size = UDim2.fromOffset(18, 18), BackgroundColor3 = WHITE}, track)
 			new("UICorner", {CornerRadius = UDim.new(1, 0)}, knob)
 			local function render()
-				tween(knob, {Position = UDim2.fromOffset(if state then 21 else 3, 3)})
+				bounce(knob, {Position = UDim2.fromOffset(if state then 21 else 3, 3)})
 				tween(track, {BackgroundColor3 = if state then ACCENT else WHITE, BackgroundTransparency = if state then 0.2 else 0.8})
 			end
 			render()
@@ -763,6 +806,7 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 				if isPress(i) then
 					sliding = true
 					page.ScrollingEnabled = false
+					bounce(thumb, {Size = UDim2.fromOffset(19, 19)})
 					fromX(i.Position.X)
 				end
 			end)
@@ -770,9 +814,10 @@ function Library.new(title: string, toggleKey: Enum.KeyCode?, loadSeconds: numbe
 				if sliding and isMove(i) then fromX(i.Position.X) end
 			end))
 			table.insert(connections, UIS.InputEnded:Connect(function(i)
-				if isPress(i) then
+				if sliding and isPress(i) then
 					sliding = false
 					page.ScrollingEnabled = true
+					tween(thumb, {Size = UDim2.fromOffset(14, 14)})
 				end
 			end))
 		end
@@ -839,7 +884,6 @@ return Library
 --[[ Ví dụ (LocalScript trong StarterPlayerScripts):
 local Library = require(game.ReplicatedStorage:WaitForChild("LiquidGlass"))
 local window = Library.new("Nyniex Glass")
-window:SetBackground(83057438634295, 0.55)
 local main = window:Tab("Chính")
 main:Button("Chào", function() window:Notify("Chào anh") end)
 main:Toggle("Chạy nhanh", false, function(on)
